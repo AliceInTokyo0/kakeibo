@@ -91,7 +91,11 @@ body{
 .presetform input.pamt{width:90px;}
 .bulkbtn{margin-top:12px;width:100%;background:transparent;border:2px solid var(--accent);color:var(--accent);border-radius:12px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;}
 .cardtitle{font-size:13px;color:var(--sub);margin-bottom:6px;font-weight:700;}
-.pin{letter-spacing:.3em;text-align:center;font-size:22px !important;}
+.colrow{display:flex;justify-content:center;gap:22px;margin:22px 0 6px;}
+.colbtn{width:64px;height:64px;border-radius:50%;border:none;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer;}
+.colbtn:active{transform:scale(.94);}
+.dots{min-height:28px;text-align:center;color:#bbb;font-size:20px;letter-spacing:6px;word-break:break-all;margin-top:6px;}
+.lkhint{text-align:center;font-size:14px;margin-bottom:6px;}
 .lkmsg{min-height:18px;font-size:13px;color:#c0577a;margin-top:10px;text-align:center;}
 .lkbtns{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
 .lkbtns .btn,.lkbtns .bulkbtn{width:100%;margin-top:0;}
@@ -133,11 +137,10 @@ body{
         <button class="btn" id="ioShareBtn" onclick="shareExport()" style="display:none;">共有</button>
         <button class="btn" id="ioImportBtn" onclick="doImport()">取り込む</button>
         <button class="btn" id="ioAppendBtn" onclick="doAppend()" style="display:none;">追加</button>
-        <button class="btn" id="ioClipBtn" onclick="appendFromClipboard()" style="display:none;">クリップボードから追加</button>
       </div>
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 11/27-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 11/30-a</div>
   </div>
 
   <div id="detail">
@@ -198,17 +201,19 @@ body{
     <div class="card" id="lockSettings">
       <div class="cardtitle">ロック設定</div>
       <div class="lkbtns" id="lsBtns">
-        <button class="bulkbtn" id="lsChangeBtn" onclick="lsOpen('change')">暗証番号を変更</button>
+        <button class="bulkbtn" id="lsChangeBtn" onclick="lsOpen('change')">順番を変更</button>
         <button class="bulkbtn" id="lsBioBtn" onclick="lsOpen('bio')" style="display:none;"></button>
       </div>
       <div id="lsForm" style="display:none;">
-        <div class="field" style="margin-top:8px;"><label>現在の暗証番号</label><input type="password" id="lsCur" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-        <div id="lsNewWrap">
-          <div class="field"><label>新しい暗証番号(4〜6桁)</label><input type="password" id="lsNew1" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-          <div class="field"><label>新しい暗証番号(確認)</label><input type="password" id="lsNew2" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-        </div>
+      <div class="dots" id="lsDots"></div>
+      <div class="colrow">
+        <button type="button" class="colbtn" style="background:#e5484d;" aria-label="赤" onclick="padPush('ls','R')"></button>
+        <button type="button" class="colbtn" style="background:#f5c518;" aria-label="黄" onclick="padPush('ls','Y')"></button>
+        <button type="button" class="colbtn" style="background:#3b82f6;" aria-label="青" onclick="padPush('ls','B')"></button>
+      </div>
+      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn" onclick="padErase('ls')">消す</button></div>
         <div class="lkbtns">
-          <button class="btn" id="lsRunBtn" onclick="lsRun()">実行</button>
+          <button class="btn" id="lsOkBtn" onclick="lsOk()" style="display:none;">決定</button>
           <button class="bulkbtn" onclick="lsClose()">キャンセル</button>
         </div>
       </div>
@@ -220,21 +225,17 @@ body{
 
 <div class="wrap" id="lock" style="display:none;">
   <div class="card" style="margin-top:60px;">
-    <div class="cardtitle" id="lkTitle" style="text-align:center;font-size:15px;">家計簿</div>
-    <div id="lkSetup" style="display:none;">
-      <div class="field"><label>暗証番号(4〜6桁の数字)</label><input type="password" id="lkP1" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-      <div class="field"><label>もう一度入力</label><input type="password" id="lkP2" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-      <div class="lkbtns">
-        <button class="btn" onclick="lkSetup(false)">暗証番号を設定して開始</button>
-        <button class="bulkbtn" id="lkSetBioBtn" onclick="lkSetup(true)" style="display:none;">Face ID を登録</button>
+    <div class="lkhint" id="lkHint"></div>
+    <div class="dots" id="lkDots"></div>
+    <div class="colrow">
+        <button type="button" class="colbtn" style="background:#e5484d;" aria-label="赤" onclick="padPush('lk','R')"></button>
+        <button type="button" class="colbtn" style="background:#f5c518;" aria-label="黄" onclick="padPush('lk','Y')"></button>
+        <button type="button" class="colbtn" style="background:#3b82f6;" aria-label="青" onclick="padPush('lk','B')"></button>
       </div>
-    </div>
-    <div id="lkUnlock" style="display:none;">
-      <div class="field"><label>暗証番号</label><input type="password" id="lkPin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
-      <div class="lkbtns">
-        <button class="btn" onclick="lkUnlock()">解錠</button>
-        <button class="bulkbtn" id="lkBioBtn" onclick="tryBio()" style="display:none;">Face ID で解錠</button>
-      </div>
+      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn" onclick="padErase('lk')">消す</button></div>
+    <div class="lkbtns" id="lkSetBtns" style="display:none;">
+      <button type="button" class="btn" onclick="lkSetup(false)">決定</button>
+      <button type="button" class="bulkbtn" id="lkSetBioBtn" onclick="lkSetup(true)" style="display:none;">Face ID を登録</button>
     </div>
     <div class="lkmsg" id="lkMsg"></div>
   </div>
@@ -547,7 +548,6 @@ function showExport(){
   document.getElementById("ioShareBtn").style.display=(typeof navigator.share==="function")?"inline-block":"none";
   document.getElementById("ioImportBtn").style.display="none";
   document.getElementById("ioAppendBtn").style.display="none";
-  document.getElementById("ioClipBtn").style.display="none";
 }
 function showImport(){
   resetImport(); showMsg("");
@@ -559,7 +559,6 @@ function showImport(){
   document.getElementById("ioShareBtn").style.display="none";
   document.getElementById("ioImportBtn").style.display="inline-block";
   document.getElementById("ioAppendBtn").style.display="none";
-  document.getElementById("ioClipBtn").style.display="none";
   ta.focus();
 }
 function showAppend(){
@@ -572,7 +571,6 @@ function showAppend(){
   document.getElementById("ioShareBtn").style.display="none";
   document.getElementById("ioImportBtn").style.display="none";
   document.getElementById("ioAppendBtn").style.display="inline-block";
-  document.getElementById("ioClipBtn").style.display="inline-block";
   ta.focus();
 }
 function doAppend(){
@@ -613,17 +611,6 @@ function appendText(text){
   renderHome();
   showMsg(added+"件追加、"+skipped+"件は既存のためスキップ");
   return true;
-}
-function appendFromClipboard(){
-  const ta=document.getElementById("ioText");
-  const fail=()=>showMsg("クリップボードを読めませんでした。欄に貼り付けてください");
-  try{
-    if(!(navigator.clipboard && navigator.clipboard.readText)){ fail(); return; }
-    navigator.clipboard.readText().then(t=>{
-      ta.value=t||"";
-      if(appendText(ta.value)) ta.value="";
-    }, fail);
-  }catch(e){ fail(); }
 }
 function copyExport(){
   const ta=document.getElementById("ioText");
@@ -725,19 +712,30 @@ function runHash(){
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
 }
 
-/* ===== ロック ===== */
+/* ===== ロック(色ボタン式) ===== */
 const LOCK_KEY="kakeibo_lock";
-let locked=true, hiddenAt=0, lockBusy=false, bioOK=false, lsMode="";
+const SEQ_MIN=6, SEQ_MAX=16;
+let locked=true, hiddenAt=0, lockBusy=false, judging=false, lsBusy=false, bioOK=false;
+let lkMode="", lkFirst="", lsMode="", lsStep="", lsFirst="";
+const pads={lk:"", ls:""};
 const lg=id=>document.getElementById(id);
-function lockLoad(){ try{ return JSON.parse(localStorage.getItem(LOCK_KEY)||"null"); }catch(e){ return null; } }
+function lockLoad(){
+  let c=null;
+  try{ c=JSON.parse(localStorage.getItem(LOCK_KEY)||"null"); }catch(e){ c=null; }
+  /* 旧形式(数字の暗証番号)や壊れた設定は Face ID 情報ごと破棄して初回設定から */
+  if(c && !(typeof c.hash==="string" && Number.isInteger(c.len) && c.len>=SEQ_MIN && c.len<=SEQ_MAX)){
+    try{ localStorage.removeItem(LOCK_KEY); }catch(e){}
+    return null;
+  }
+  return c;
+}
 function lockSave(c){ try{ localStorage.setItem(LOCK_KEY, JSON.stringify(c)); return localStorage.getItem(LOCK_KEY)!==null; }catch(e){ return false; } }
 function b64e(a){ let t=""; a.forEach(x=>t+=String.fromCharCode(x)); return btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function b64d(t){ t=t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; const r=atob(t); const a=new Uint8Array(r.length); for(let i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
-async function pinHash(pin,salt){
-  const d=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt+":"+pin));
+async function seqHash(seq){
+  const d=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seq));
   return b64e(new Uint8Array(d));
 }
-const PIN_RE=/^[0-9]{4,6}$/;
 async function bioCheck(){
   bioOK=false;
   try{
@@ -766,34 +764,49 @@ async function bioAuth(id){
   }});
   return !!r;
 }
+
+/* 色ボタン共通(p = "lk":ロック画面 / "ls":ロック設定) */
+function padRender(p){ lg(p+"Dots").textContent="●".repeat(pads[p].length); }
+function padClear(p){ pads[p]=""; padRender(p); }
+function padPush(p,c){
+  if(pads[p].length>=SEQ_MAX) return;
+  if(p==="lk" && judging) return;
+  pads[p]+=c; padRender(p);
+  if(p==="lk") lkPushed(); else lsPushed();
+}
+function padErase(p){
+  /* ● が0個のときの「消す」は Face ID の再試行を兼ねる(解錠画面のみ) */
+  if(p==="lk" && lkMode==="unlock" && pads.lk===""){ tryBio(); return; }
+  padClear(p);
+}
+
+/* ロック画面 */
 function lkMsg(t){ lg("lkMsg").textContent=t||""; }
+function lkHint(t){ lg("lkHint").textContent=t||""; }
 async function showLockScreen(){
-  locked=true;
+  locked=true; lkMode=""; lkFirst="";
   lg("appWrap").style.display="none";
   lg("lock").style.display="block";
-  ["lkP1","lkP2","lkPin"].forEach(i=>lg(i).value="");
-  lkMsg("");
+  padClear("lk"); lkMsg(""); lkHint("");
+  lg("lkSetBtns").style.display="none";
+  lg("lkSetBioBtn").style.display="none";
   try{
-    if(!(window.crypto && crypto.subtle)){ lg("lkSetup").style.display="none"; lg("lkUnlock").style.display="none"; lkMsg("この環境ではロックを利用できません(HTTPS で開いてください)"); return; }
+    if(!(window.crypto && crypto.subtle)){ lkMsg("この環境ではロックを利用できません(HTTPS で開いてください)"); return; }
     await bioCheck();
     const cfg=lockLoad();
-    if(!cfg || !cfg.hash){
-      lg("lkTitle").textContent="暗証番号を設定";
-      lg("lkSetup").style.display="block"; lg("lkUnlock").style.display="none";
-      lg("lkSetBioBtn").style.display=bioOK?"block":"none";
-      lg("lkP1").focus();
+    if(!cfg){
+      lkMode="setup1";
+      lkHint("6回以上押して順番を決めてください");
+      lg("lkSetBtns").style.display="flex";
     }else{
-      lg("lkTitle").textContent="ロック中";
-      lg("lkSetup").style.display="none"; lg("lkUnlock").style.display="block";
-      const useBio=!!(cfg.cred && bioOK);
-      lg("lkBioBtn").style.display=useBio?"block":"none";
-      if(useBio) tryBio(); else lg("lkPin").focus();
+      lkMode="unlock";
+      if(cfg.cred && bioOK) tryBio();
     }
   }catch(e){ lkMsg("ロック画面を表示できませんでした: "+e.message); }
 }
 function unlock(){
-  locked=false;
-  ["lkP1","lkP2","lkPin"].forEach(i=>lg(i).value="");
+  locked=false; lkMode="";
+  padClear("lk");
   lg("lock").style.display="none";
   lg("appWrap").style.display="";
   lsClose(); lg("lsMsg").textContent="";
@@ -807,33 +820,50 @@ async function tryBio(){
   lockBusy=true;
   try{
     if(await bioAuth(cfg.cred)){ lockBusy=false; unlock(); return; }
-  }catch(e){
-    lkMsg("Face ID で解錠できませんでした。暗証番号を入力してください");
-    lg("lkPin").focus();
-  }
+  }catch(e){ /* 失敗・キャンセル時は色ボタンで解錠(メッセージなし) */ }
   lockBusy=false;
 }
+function lkPushed(){
+  if(lkMode!=="unlock") return;
+  const cfg=lockLoad();
+  if(cfg && pads.lk.length>=cfg.len) lkJudge(cfg);
+}
+async function lkJudge(cfg){
+  judging=true;
+  let ok=false;
+  try{ ok=(await seqHash(pads.lk))===cfg.hash; }catch(e){ ok=false; }
+  judging=false;
+  if(ok) unlock(); else padClear("lk");
+}
 async function lkSetup(withBio){
-  const p1=lg("lkP1").value, p2=lg("lkP2").value;
-  if(!PIN_RE.test(p1)){ lkMsg("暗証番号は4〜6桁の数字で入力してください"); return; }
-  if(p1!==p2){ lkMsg("2回の入力が一致しません"); return; }
-  const salt=b64e(crypto.getRandomValues(new Uint8Array(16)));
-  const cfg={salt, hash:await pinHash(p1,salt)};
+  if(lkMode==="setup1"){
+    if(pads.lk.length<SEQ_MIN) return;
+    lkFirst=pads.lk; padClear("lk"); lkMsg("");
+    lkMode="setup2";
+    lkHint("同じ順番をもう一度入力してください");
+    lg("lkSetBioBtn").style.display=bioOK?"block":"none";
+    return;
+  }
+  if(lkMode!=="setup2") return;
+  const seq=pads.lk;
+  if(seq!==lkFirst){
+    lkMode="setup1"; lkFirst=""; padClear("lk");
+    lkHint("6回以上押して順番を決めてください");
+    lkMsg("一致しませんでした。最初からやり直してください");
+    lg("lkSetBioBtn").style.display="none";
+    return;
+  }
+  const cfg={hash:await seqHash(seq), len:seq.length};
   if(withBio){
     try{ cfg.cred=await bioRegister(); }
-    catch(e){ lkMsg("Face ID を登録できませんでした。もう一度試すか、暗証番号のみで開始してください"); return; }
+    catch(e){ lkMsg("Face ID を登録できませんでした。もう一度試すか、「決定」で開始してください"); return; }
   }
   if(!lockSave(cfg)){ lkMsg("ロック設定を保存できませんでした"); return; }
   unlock();
 }
-async function lkUnlock(){
-  const cfg=lockLoad();
-  const p=lg("lkPin").value;
-  if(!cfg || !PIN_RE.test(p)){ lkMsg("暗証番号は4〜6桁の数字で入力してください"); return; }
-  if(await pinHash(p,cfg.salt)===cfg.hash) unlock();
-  else { lkMsg("暗証番号が違います"); lg("lkPin").value=""; }
-}
+
 /* ロック設定(詳細画面の最下部) */
+function lsHint(t){ lg("lsMsg").textContent=t||""; }
 function lsRefresh(){
   const cfg=lockLoad()||{};
   const b=lg("lsBioBtn");
@@ -842,43 +872,64 @@ function lsRefresh(){
   else b.style.display="none";
 }
 function lsOpen(mode){
-  lsMode=mode==="bio" ? ((lockLoad()||{}).cred ? "unreg" : "reg") : "change";
-  ["lsCur","lsNew1","lsNew2"].forEach(i=>lg(i).value="");
-  lg("lsNewWrap").style.display=lsMode==="change"?"block":"none";
-  lg("lsRunBtn").textContent=lsMode==="change"?"変更する":(lsMode==="unreg"?"登録を解除する":"Face ID を登録する");
+  const cfg=lockLoad();
+  if(!cfg) return;
+  lsMode=mode==="bio" ? (cfg.cred?"unreg":"reg") : "change";
+  lsStep="cur"; lsFirst=""; padClear("ls");
+  lg("lsOkBtn").style.display="none";
   lg("lsBtns").style.display="none";
   lg("lsForm").style.display="block";
-  lg("lsMsg").textContent="";
-  lg("lsCur").focus();
+  lsHint("現在の順番を入力してください");
 }
 function lsClose(){
   lg("lsForm").style.display="none";
   lg("lsBtns").style.display="flex";
-  lsMode="";
+  lsMode=""; lsStep=""; lsFirst=""; padClear("ls");
 }
-async function lsRun(){
-  const msg=t=>lg("lsMsg").textContent=t;
+function lsPushed(){
+  if(lsStep!=="cur") return;
   const cfg=lockLoad();
-  if(!cfg){ msg("ロック設定が見つかりません"); return; }
-  const cur=lg("lsCur").value;
-  if(!PIN_RE.test(cur) || await pinHash(cur,cfg.salt)!==cfg.hash){ msg("現在の暗証番号が違います"); return; }
+  if(cfg && pads.ls.length>=cfg.len) lsVerify(cfg);
+}
+async function lsVerify(cfg){
+  if(lsBusy) return;
+  lsBusy=true;
+  let ok=false;
+  try{ ok=(await seqHash(pads.ls))===cfg.hash; }catch(e){ ok=false; }
+  lsBusy=false;
+  padClear("ls");
+  if(!ok){ lsHint("順番が違います"); return; }
   if(lsMode==="change"){
-    const n1=lg("lsNew1").value, n2=lg("lsNew2").value;
-    if(!PIN_RE.test(n1)){ msg("新しい暗証番号は4〜6桁の数字で入力してください"); return; }
-    if(n1!==n2){ msg("新しい暗証番号が一致しません"); return; }
-    cfg.salt=b64e(crypto.getRandomValues(new Uint8Array(16)));
-    cfg.hash=await pinHash(n1,cfg.salt);
-    if(!lockSave(cfg)){ msg("保存できませんでした"); return; }
-    lsClose(); msg("暗証番号を変更しました");
+    lsStep="new1";
+    lg("lsOkBtn").style.display="block";
+    lsHint("新しい順番を6回以上押して「決定」を押してください");
   }else if(lsMode==="unreg"){
     delete cfg.cred;
-    if(!lockSave(cfg)){ msg("保存できませんでした"); return; }
-    lsClose(); lsRefresh(); msg("Face ID の登録を解除しました");
+    if(!lockSave(cfg)){ lsHint("保存できませんでした"); return; }
+    lsClose(); lsRefresh(); lsHint("Face ID の登録を解除しました");
   }else if(lsMode==="reg"){
     try{ cfg.cred=await bioRegister(); }
-    catch(e){ msg("Face ID を登録できませんでした"); return; }
-    if(!lockSave(cfg)){ msg("保存できませんでした"); return; }
-    lsClose(); lsRefresh(); msg("Face ID を登録しました");
+    catch(e){ lsClose(); lsHint("Face ID を登録できませんでした"); return; }
+    if(!lockSave(cfg)){ lsClose(); lsHint("保存できませんでした"); return; }
+    lsClose(); lsRefresh(); lsHint("Face ID を登録しました");
+  }
+}
+async function lsOk(){
+  if(lsStep==="new1"){
+    if(pads.ls.length<SEQ_MIN) return;
+    lsFirst=pads.ls; padClear("ls"); lsStep="new2";
+    lsHint("もう一度同じ順番を入力して「決定」を押してください");
+  }else if(lsStep==="new2"){
+    if(pads.ls!==lsFirst){
+      lsStep="new1"; lsFirst=""; padClear("ls");
+      lsHint("一致しませんでした。新しい順番をやり直してください");
+      return;
+    }
+    const cfg=lockLoad();
+    if(!cfg){ lsHint("ロック設定が見つかりません"); return; }
+    cfg.hash=await seqHash(pads.ls); cfg.len=pads.ls.length;
+    if(!lockSave(cfg)){ lsHint("保存できませんでした"); return; }
+    lsClose(); lsHint("順番を変更しました");
   }
 }
 /* 5分以上バックグラウンドにいたら再ロック */
