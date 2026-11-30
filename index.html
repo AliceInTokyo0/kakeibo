@@ -91,6 +91,8 @@ body{
 .presetform input.pamt{width:90px;}
 .bulkbtn{margin-top:12px;width:100%;background:transparent;border:2px solid var(--accent);color:var(--accent);border-radius:12px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;}
 .cardtitle{font-size:13px;color:var(--sub);margin-bottom:6px;font-weight:700;}
+html,body,button{touch-action:manipulation;}
+.colbtn,.nosel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .colrow{display:flex;justify-content:center;gap:22px;margin:22px 0 6px;}
 .colbtn{width:64px;height:64px;border-radius:50%;border:none;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer;}
 .colbtn:active{transform:scale(.94);}
@@ -140,7 +142,7 @@ body{
       </div>
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 11/30-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 11/30-b</div>
   </div>
 
   <div id="detail">
@@ -211,7 +213,7 @@ body{
         <button type="button" class="colbtn" style="background:#f5c518;" aria-label="黄" onclick="padPush('ls','Y')"></button>
         <button type="button" class="colbtn" style="background:#3b82f6;" aria-label="青" onclick="padPush('ls','B')"></button>
       </div>
-      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn" onclick="padErase('ls')">消す</button></div>
+      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn nosel" onclick="padErase('ls')">消す</button></div>
         <div class="lkbtns">
           <button class="btn" id="lsOkBtn" onclick="lsOk()" style="display:none;">決定</button>
           <button class="bulkbtn" onclick="lsClose()">キャンセル</button>
@@ -232,7 +234,7 @@ body{
         <button type="button" class="colbtn" style="background:#f5c518;" aria-label="黄" onclick="padPush('lk','Y')"></button>
         <button type="button" class="colbtn" style="background:#3b82f6;" aria-label="青" onclick="padPush('lk','B')"></button>
       </div>
-      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn" onclick="padErase('lk')">消す</button></div>
+      <div class="lkbtns" style="margin-top:8px;"><button type="button" class="bulkbtn nosel" onclick="padErase('lk')">消す</button></div>
     <div class="lkbtns" id="lkSetBtns" style="display:none;">
       <button type="button" class="btn" onclick="lkSetup(false)">決定</button>
       <button type="button" class="bulkbtn" id="lkSetBioBtn" onclick="lkSetup(true)" style="display:none;">Face ID を登録</button>
