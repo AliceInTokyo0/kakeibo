@@ -101,6 +101,27 @@ html,body,button{touch-action:manipulation;}
 .lkmsg{min-height:18px;font-size:13px;color:#c0577a;margin-top:10px;text-align:center;}
 .lkbtns{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
 .lkbtns .btn,.lkbtns .bulkbtn{width:100%;margin-top:0;}
+#stmt{display:none;}
+.acchead{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700;margin-bottom:4px;gap:8px;}
+.acchead small{font-weight:400;color:var(--sub);font-size:11px;}
+.arow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);}
+.arow:last-child{border-bottom:none;}
+.arow .n{flex:1;font-size:14px;word-break:break-all;}
+.arow.off .n{opacity:.5;}
+.arow .t{font-size:11px;color:var(--sub);}
+.arow button{background:transparent;border:1.5px solid var(--accent);color:var(--accent);border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.arow input.aedit{flex:1;min-width:0;border:none;border-bottom:2px solid var(--line);padding:6px 2px;font-size:16px;background:transparent;color:var(--ink);}
+.srow{display:flex;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;}
+.srow:last-child{border-bottom:none;}
+.srow .d{width:46px;font-size:12px;color:var(--sub);flex-shrink:0;}
+.srow .n{flex:1;font-size:14px;word-break:break-all;}
+.srow .a{font-weight:700;font-size:15px;white-space:nowrap;}
+.srow.ex{opacity:.4;}
+.sedit{padding:10px 0;border-bottom:1px solid var(--line);}
+.stmbtns{display:flex;gap:8px;margin-top:8px;}
+.stmbtns .btn,.stmbtns .bulkbtn{flex:1;margin-top:0;}
+.stmform select{border:none;border-bottom:2px solid var(--line);padding:8px 2px;font-size:16px;background:transparent;color:var(--ink);}
+.stmform input.pname{font-size:16px;}
 </style>
 </head>
 <body>
@@ -131,6 +152,7 @@ html,body,button{touch-action:manipulation;}
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す</button>
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む</button>
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記</button>
+      <button class="addcat" style="margin-top:0;flex:0 0 auto;" onclick="openStatements()">明細</button>
     </div>
     <div id="ioPanel" style="display:none;margin-top:12px;">
       <textarea id="ioText" rows="8" style="width:100%;font-size:16px;border:2px solid #eee3f2;border-radius:12px;padding:8px;color:#3d3550;background:#fff;"></textarea>
@@ -142,7 +164,7 @@ html,body,button{touch-action:manipulation;}
       </div>
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 11/30-b</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 12/2-a</div>
   </div>
 
   <div id="detail">
@@ -223,6 +245,39 @@ html,body,button{touch-action:manipulation;}
     </div>
   </div>
 
+  <div id="stmt">
+    <div class="backbar">
+      <button onclick="stmBack()">◀ 戻る</button>
+      <div class="cardtitle" style="margin:0;">明細</div>
+    </div>
+
+    <div class="card">
+      <div class="cardtitle">口座</div>
+      <div id="accList"></div>
+      <div class="presetform stmform">
+        <input class="pname" id="accName" placeholder="口座名">
+        <select id="accType"><option value="bank">銀行</option><option value="card">カード</option><option value="app">アプリ</option></select>
+        <button class="btn" onclick="addAccount()">追加</button>
+      </div>
+      <div class="lkmsg" id="accMsg"></div>
+    </div>
+
+    <div class="topbar">
+      <button class="nav" onclick="stmShift(-1)">◀</button>
+      <div class="month" id="stmMonthLabel"></div>
+      <button class="nav" onclick="stmShift(1)">▶</button>
+    </div>
+    <div id="stmList"></div>
+
+    <div class="card">
+      <div class="cardtitle">明細を追記</div>
+      <textarea id="stmText" rows="6" placeholder="1行に1件&#10;口座名 / 2026-11-25 / 摘要 / 金額" style="width:100%;font-size:16px;border:2px solid #eee3f2;border-radius:12px;padding:8px;color:#3d3550;background:#fff;"></textarea>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#8b849c;margin-top:8px;"><input type="checkbox" id="stmNoDup"> 重複チェックをしない</label>
+      <div style="margin-top:8px;"><button class="btn" onclick="stmAdd()">追加</button></div>
+      <div id="stmMsg" style="margin-top:8px;font-size:13px;color:#8b849c;white-space:pre-wrap;"></div>
+    </div>
+  </div>
+
 </div>
 
 <div class="wrap" id="lock" style="display:none;">
@@ -254,7 +309,7 @@ function load(){
   let raw=null;
   try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
   if(raw){
-    try{ return JSON.parse(raw); }
+    try{ return normLedger(JSON.parse(raw)); }
     catch(e){
       try{ localStorage.setItem("kakeibo_data_v1_broken", raw); }catch(e2){}
     }
@@ -262,7 +317,7 @@ function load(){
   return {categories:[
     {id:cid(),name:"生活費",budget:280000,color:COLORS[0]},
     {id:cid(),name:"使う分",budget:70000,color:COLORS[1]}
-  ],expenses:[]};
+  ],expenses:[],accounts:[],statements:[]};
 }
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){}
@@ -712,6 +767,200 @@ function runHash(){
     showMsg("追記データを読めませんでした: "+e.message);
   }
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+}
+
+/* ===== 明細(台帳) ===== */
+let stmYear=0, stmMonth=0, accEditId=null, stmEditId=null, stmDelArm=null;
+const ACC_TYPES={bank:"銀行",card:"カード",app:"アプリ"};
+function ensureLedger(){
+  if(!Array.isArray(data.accounts)) data.accounts=[];
+  if(!Array.isArray(data.statements)) data.statements=[];
+}
+function normLedger(d){
+  if(d && typeof d==="object"){
+    if(!Array.isArray(d.accounts)) d.accounts=[];
+    if(!Array.isArray(d.statements)) d.statements=[];
+  }
+  return d;
+}
+function uid(p){ return p+Date.now().toString(36)+Math.random().toString(16).slice(2,6); }
+function stmKey(){ return stmYear+"-"+String(stmMonth+1).padStart(2,"0"); }
+function stmYen(n){ return (n<0?"-":"")+"¥"+Math.abs(n).toLocaleString(); }
+function validDate(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const a=s.split("-").map(Number);
+  const t=new Date(Date.UTC(a[0],a[1]-1,a[2]));
+  return t.getUTCFullYear()===a[0] && t.getUTCMonth()===a[1]-1 && t.getUTCDate()===a[2];
+}
+function validAmount(s){ return /^[-+]?\d+$/.test(s) && Number.isSafeInteger(Number(s)) && Number(s)!==0; }
+function openStatements(){
+  ensureLedger();
+  stmYear=curYear; stmMonth=curMonth;
+  accEditId=null; stmEditId=null; stmDelArm=null;
+  document.getElementById("home").style.display="none";
+  document.getElementById("detail").style.display="none";
+  document.getElementById("stmt").style.display="block";
+  stmRender();
+}
+function stmBack(){
+  accEditId=null; stmEditId=null; stmDelArm=null;
+  document.getElementById("stmt").style.display="none";
+  renderHome();
+}
+function stmShift(d){
+  stmMonth+=d;
+  if(stmMonth<0){stmMonth=11;stmYear--;}
+  if(stmMonth>11){stmMonth=0;stmYear++;}
+  stmEditId=null; stmDelArm=null;
+  stmRender();
+}
+function accMsg(t){ document.getElementById("accMsg").textContent=t||""; }
+function accNameError(name,selfId){
+  if(!name) return "口座名を入力してください";
+  if(name.indexOf("/")>=0) return "口座名に「/」は使えません";
+  if(data.accounts.some(a=>a.name===name && a.id!==selfId)) return "同じ名前の口座がすでにあります";
+  return "";
+}
+function addAccount(){
+  ensureLedger();
+  const name=document.getElementById("accName").value.trim();
+  const type=document.getElementById("accType").value;
+  const err=accNameError(name,null);
+  if(err){ accMsg(err); return; }
+  data.accounts.push({id:uid("a"),name:name,type:ACC_TYPES[type]?type:"bank",active:true});
+  save();
+  document.getElementById("accName").value="";
+  accMsg("");
+  stmRender();
+}
+function accRename(id){ accEditId=id; accMsg(""); stmRender(); }
+function accRenameCancel(){ accEditId=null; accMsg(""); stmRender(); }
+function accRenameSave(id){
+  const a=data.accounts.find(x=>x.id===id);
+  if(!a){ accEditId=null; stmRender(); return; }
+  const name=document.getElementById("accEditInput").value.trim();
+  const err=accNameError(name,id);
+  if(err){ accMsg(err); return; }
+  a.name=name; accEditId=null; save(); accMsg(""); stmRender();
+}
+function accToggle(id){
+  const a=data.accounts.find(x=>x.id===id);
+  if(!a) return;
+  a.active=!a.active; save(); accMsg(""); stmRender();
+}
+function stmRowHtml(s){
+  if(stmEditId===s.id){
+    return `<div class="sedit">
+      <div class="field"><label>日付</label><input type="date" id="seDate" value="${escapeHtml(String(s.date))}"></div>
+      <div class="field"><label>摘要</label><input id="seDesc" value="${escapeHtml(String(s.desc||""))}"></div>
+      <div class="field"><label>金額</label><input id="seAmt" value="${escapeHtml(String(s.amount))}"></div>
+      <div class="stmbtns"><button class="btn" onclick="stmSave('${s.id}')">保存</button><button class="bulkbtn" onclick="stmToggleEx('${s.id}')">${s.excluded?"対象に戻す":"対象外にする"}</button></div>
+      <div class="stmbtns"><button class="bulkbtn" onclick="stmDelete('${s.id}',this)">削除</button><button class="bulkbtn" onclick="stmCancel()">キャンセル</button></div>
+      <div class="lkmsg" id="seMsg"></div>
+    </div>`;
+  }
+  const d=String(s.date);
+  return `<div class="srow${s.excluded?" ex":""}" onclick="stmEdit('${s.id}')"><div class="d">${escapeHtml(d.slice(5,7)+"/"+d.slice(8,10))}</div><div class="n">${escapeHtml(String(s.desc||""))}${s.excluded?' <small>(対象外)</small>':""}</div><div class="a">${stmYen(Number(s.amount))}</div></div>`;
+}
+function stmRender(){
+  ensureLedger();
+  document.getElementById("stmMonthLabel").textContent=stmYear+"年"+(stmMonth+1)+"月";
+  // 口座の管理
+  const al=document.getElementById("accList");
+  if(!data.accounts.length){
+    al.innerHTML='<div class="empty">口座はまだありません</div>';
+  }else{
+    al.innerHTML=data.accounts.map(a=>{
+      if(accEditId===a.id){
+        return `<div class="arow"><input id="accEditInput" class="aedit" value="${escapeHtml(a.name)}"><button onclick="accRenameSave('${a.id}')">保存</button><button onclick="accRenameCancel()">取消</button></div>`;
+      }
+      return `<div class="arow${a.active?"":" off"}"><div class="n">${escapeHtml(a.name)} <span class="t">${ACC_TYPES[a.type]||""}${a.active?"":"・停止中"}</span></div><button onclick="accRename('${a.id}')">名前変更</button><button onclick="accToggle('${a.id}')">${a.active?"停止":"再開"}</button></div>`;
+    }).join("");
+  }
+  // 月ごとの明細
+  const mk=stmKey();
+  let html="";
+  data.accounts.forEach(a=>{
+    const rows=[];
+    data.statements.forEach((s,i)=>{
+      if(s.accountId===a.id && String(s.date).slice(0,7)===mk) rows.push({s:s,i:i});
+    });
+    rows.sort((x,y)=> x.s.date<y.s.date?-1 : x.s.date>y.s.date?1 : x.i-y.i);
+    if(!a.active && !rows.length) return;
+    const act=rows.filter(x=>!x.s.excluded);
+    const total=act.reduce((t,x)=>t+Number(x.s.amount),0);
+    const exN=rows.length-act.length;
+    html+=`<div class="card"><div class="acchead"><span>${escapeHtml(a.name)} <small>${ACC_TYPES[a.type]||""}${a.active?"":"・停止中"}</small></span><span>${rows.length}件${exN?"(対象外"+exN+"件)":""} / ${stmYen(total)}</span></div>`
+      +(rows.length?rows.map(x=>stmRowHtml(x.s)).join(""):'<div class="empty">この月の明細はありません</div>')+`</div>`;
+  });
+  document.getElementById("stmList").innerHTML=html||'<div class="empty">この月の明細はありません</div>';
+}
+function stmEdit(id){ stmEditId=id; stmDelArm=null; stmRender(); }
+function stmCancel(){ stmEditId=null; stmDelArm=null; stmRender(); }
+function stmSave(id){
+  const s=data.statements.find(x=>x.id===id);
+  if(!s){ stmEditId=null; stmRender(); return; }
+  const date=document.getElementById("seDate").value.trim();
+  const desc=document.getElementById("seDesc").value.trim();
+  const amt=document.getElementById("seAmt").value.trim();
+  const errs=[];
+  if(!validDate(date)) errs.push("日付は YYYY-MM-DD で入力してください");
+  if(!validAmount(amt)) errs.push("金額は0以外の整数で入力してください");
+  if(errs.length){ document.getElementById("seMsg").textContent=errs.join(" ｜ "); return; }
+  s.date=date; s.desc=desc; s.amount=Number(amt);
+  stmEditId=null; stmDelArm=null; save(); stmRender();
+}
+function stmToggleEx(id){
+  const s=data.statements.find(x=>x.id===id);
+  if(s){ s.excluded=!s.excluded; save(); }
+  stmEditId=null; stmDelArm=null; stmRender();
+}
+function stmDelete(id,btn){
+  if(stmDelArm!==id){ stmDelArm=id; btn.textContent="もう一度押すと削除"; return; }
+  data.statements=data.statements.filter(x=>x.id!==id);
+  stmEditId=null; stmDelArm=null; save(); stmRender();
+}
+function stmAdd(){
+  ensureLedger();
+  const out=document.getElementById("stmMsg");
+  const text=document.getElementById("stmText").value;
+  const noDup=document.getElementById("stmNoDup").checked;
+  document.getElementById("stmNoDup").checked=false; // 毎回 OFF に戻す
+  const rows=[], errs=[];
+  text.split(/\r?\n/).forEach((line,idx)=>{
+    if(!line.trim()) return;
+    const ln=(idx+1)+"行目: ";
+    const p=line.split("/").map(x=>x.trim());
+    if(p.length<4){ errs.push(ln+"項目が足りません(口座名 / 日付 / 摘要 / 金額)"); return; }
+    const accName=p[0], date=p[1], amt=p[p.length-1], desc=p.slice(2,-1).join("/");
+    const why=[];
+    const acc=data.accounts.find(a=>a.name===accName);
+    if(!acc) why.push("登録されていない口座です(「"+accName+"」)");
+    else if(!acc.active) why.push("停止中の口座です(「"+accName+"」)");
+    if(!validDate(date)) why.push("日付は YYYY-MM-DD で入力してください");
+    if(!validAmount(amt)) why.push("金額は0以外の整数で入力してください");
+    if(why.length){ errs.push(ln+why.join("、")); return; }
+    rows.push({acc:acc,accName:accName,date:date,desc:desc,amount:Number(amt)});
+  });
+  if(errs.length){ out.textContent="追加しませんでした。\n"+errs.join("\n"); return; }
+  if(!rows.length){ out.textContent="追加する行がありません"; return; }
+  const keyOf=r=>r.acc.id+"|"+r.date+"|"+r.amount;
+  const existing={};
+  data.statements.forEach(s=>{ const k=s.accountId+"|"+s.date+"|"+s.amount; existing[k]=(existing[k]||0)+1; });
+  const seen={}, added=[], skipped=[];
+  rows.forEach(r=>{
+    if(noDup){ added.push(r); return; }
+    const k=keyOf(r);
+    seen[k]=(seen[k]||0)+1;
+    if(seen[k]<=(existing[k]||0)) skipped.push(r); else added.push(r);
+  });
+  added.forEach(r=>data.statements.push({id:uid("s"),accountId:r.acc.id,date:r.date,desc:r.desc,amount:r.amount,excluded:false}));
+  if(added.length) save();
+  document.getElementById("stmText").value="";
+  stmRender();
+  let msg=added.length+"件追加、"+skipped.length+"件は登録済みのためスキップ";
+  if(skipped.length) msg+="\nスキップした行:\n"+skipped.map(r=>"・"+r.accName+" / "+r.date+" / "+r.desc+" / "+r.amount).join("\n");
+  out.textContent=msg;
 }
 
 /* ===== ロック(色ボタン式) ===== */
