@@ -122,6 +122,29 @@ html,body,button{touch-action:manipulation;}
 .stmbtns .btn,.stmbtns .bulkbtn{flex:1;margin-top:0;}
 .stmform select{border:none;border-bottom:2px solid var(--line);padding:8px 2px;font-size:16px;background:transparent;color:var(--ink);}
 .stmform input.pname{font-size:16px;}
+#rec{display:none;}
+.backbar button.recbtn{font-size:13px;font-weight:700;border:1.5px solid var(--accent);border-radius:10px;padding:5px 12px;background:transparent;}
+.rsum .rline{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;}
+.rsum .rl{color:var(--sub);}
+.rsum .rt{font-weight:700;text-align:right;}
+.ritem{display:flex;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;border-radius:8px;}
+.ritem:last-child{border-bottom:none;}
+.ritem.sel{background:#efe7fb;}
+.ritem .d{width:46px;font-size:12px;color:var(--sub);flex-shrink:0;}
+.ritem .n{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere;}
+.ritem .n small,.rrow .rn small{display:block;font-size:11px;color:var(--sub);}
+.ritem .a,.rrow .a{font-weight:700;font-size:14px;white-space:nowrap;}
+.rpair{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:8px;}
+.rrow{display:flex;gap:8px;align-items:baseline;padding:3px 0;}
+.rrow .rk{width:44px;font-size:11px;color:var(--accent);font-weight:700;flex-shrink:0;}
+.rrow .rn{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere;}
+.rwide{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);margin-bottom:6px;}
+#recBar{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.12);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:50;}
+#recBar .recbar-in{max-width:480px;margin:0 auto;}
+#recBarText{font-size:13px;line-height:1.5;margin-bottom:8px;overflow-wrap:anywhere;}
+.recbar-btns{display:flex;gap:6px;}
+.recbar-btns button{flex:1;min-width:0;margin-top:0;padding:9px 4px;font-size:12px;}
+.recbar-btns button:disabled{opacity:.35;cursor:default;}
 </style>
 </head>
 <body>
@@ -148,7 +171,7 @@ html,body,button{touch-action:manipulation;}
     <div id="catList"></div>
 
     <button class="addcat" onclick="addCategory()">+ カテゴリーを追加</button>
-    <div style="display:flex;gap:10px;margin-top:14px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す</button>
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む</button>
       <button class="addcat" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記</button>
@@ -164,7 +187,7 @@ html,body,button{touch-action:manipulation;}
       </div>
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 12/2-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 12/2-c</div>
   </div>
 
   <div id="detail">
@@ -249,6 +272,7 @@ html,body,button{touch-action:manipulation;}
     <div class="backbar">
       <button onclick="stmBack()">◀ 戻る</button>
       <div class="cardtitle" style="margin:0;">明細</div>
+      <button class="recbtn" onclick="openReconcile()">照合</button>
     </div>
 
     <div class="card">
@@ -275,6 +299,31 @@ html,body,button{touch-action:manipulation;}
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#8b849c;margin-top:8px;"><input type="checkbox" id="stmNoDup"> 重複チェックをしない</label>
       <div style="margin-top:8px;"><button class="btn" onclick="stmAdd()">追加</button></div>
       <div id="stmMsg" style="margin-top:8px;font-size:13px;color:#8b849c;white-space:pre-wrap;"></div>
+    </div>
+  </div>
+
+  <div id="rec">
+    <div class="backbar">
+      <button onclick="recBack()">◀ 戻る</button>
+      <div class="cardtitle" style="margin:0;">照合</div>
+      <span style="width:56px;"></span>
+    </div>
+    <div class="topbar">
+      <button class="nav" onclick="recShift(-1)">◀</button>
+      <div class="month" id="recMonthLabel"></div>
+      <button class="nav" onclick="recShift(1)">▶</button>
+    </div>
+    <div id="recBody"></div>
+    <div id="recSpacer"></div>
+    <div id="recBar" style="display:none;">
+      <div class="recbar-in">
+        <div id="recBarText"></div>
+        <div class="recbar-btns">
+          <button class="btn" id="recLinkBtn" onclick="recLink()">結び付ける</button>
+          <button class="bulkbtn" id="recNsBtn" onclick="recNoStmt()">明細なしにする</button>
+          <button class="bulkbtn" onclick="recClear()">選択を解除</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -317,7 +366,7 @@ function load(){
   return {categories:[
     {id:cid(),name:"生活費",budget:280000,color:COLORS[0]},
     {id:cid(),name:"使う分",budget:70000,color:COLORS[1]}
-  ],expenses:[],accounts:[],statements:[]};
+  ],expenses:[],accounts:[],statements:[],matches:[],noStmt:[]};
 }
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){}
@@ -775,11 +824,15 @@ const ACC_TYPES={bank:"銀行",card:"カード",app:"アプリ"};
 function ensureLedger(){
   if(!Array.isArray(data.accounts)) data.accounts=[];
   if(!Array.isArray(data.statements)) data.statements=[];
+  if(!Array.isArray(data.matches)) data.matches=[];
+  if(!Array.isArray(data.noStmt)) data.noStmt=[];
 }
 function normLedger(d){
   if(d && typeof d==="object"){
     if(!Array.isArray(d.accounts)) d.accounts=[];
     if(!Array.isArray(d.statements)) d.statements=[];
+    if(!Array.isArray(d.matches)) d.matches=[];
+    if(!Array.isArray(d.noStmt)) d.noStmt=[];
   }
   return d;
 }
@@ -961,6 +1014,237 @@ function stmAdd(){
   let msg=added.length+"件追加、"+skipped.length+"件は登録済みのためスキップ";
   if(skipped.length) msg+="\nスキップした行:\n"+skipped.map(r=>"・"+r.accName+" / "+r.date+" / "+r.desc+" / "+r.amount).join("\n");
   out.textContent=msg;
+}
+
+/* ===== 照合 ===== */
+let recYear=0, recMonth=0, recWide=false, recSelStm=[], recSelExp=[];
+let recRefs={stm:[],exp:[],pair:[],match:[],ns:[]};
+function ensureRec(){
+  if(!Array.isArray(data.matches)) data.matches=[];
+  if(!Array.isArray(data.noStmt)) data.noStmt=[];
+}
+function recCleanup(){
+  ensureLedger(); ensureRec();
+  const before=JSON.stringify([data.matches,data.noStmt]);
+  const stmMap=Object.create(null), expSet=Object.create(null);
+  data.statements.forEach(s=>{ stmMap[s.id]=s; });
+  data.expenses.forEach(e=>{ expSet[e.id]=true; });
+  data.matches=data.matches.filter(m=>m && Array.isArray(m.statementIds) && Array.isArray(m.expenseIds)
+    && m.statementIds.length>0 && m.expenseIds.length>0
+    && m.statementIds.every(id=>stmMap[id] && !stmMap[id].excluded)
+    && m.expenseIds.every(id=>expSet[id]));
+  data.noStmt=data.noStmt.filter(id=>expSet[id]);
+  if(JSON.stringify([data.matches,data.noStmt])!==before) save();
+}
+function recState(){
+  const stmMatched=Object.create(null), expMatched=Object.create(null), noS=Object.create(null);
+  data.matches.forEach(m=>{ m.statementIds.forEach(i=>{stmMatched[i]=1;}); m.expenseIds.forEach(i=>{expMatched[i]=1;}); });
+  data.noStmt.forEach(i=>{ noS[i]=1; });
+  const us=data.statements.filter(s=>!s.excluded && !stmMatched[s.id]);
+  const ue=data.expenses.filter(e=>!expMatched[e.id] && !noS[e.id]);
+  return {us:us, ue:ue, noS:noS};
+}
+function dayNum(d){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
+  return m ? Date.UTC(+m[1],+m[2]-1,+m[3])/86400000 : NaN;
+}
+function recNear(s,e){
+  return Math.abs(Number(s.amount)-Number(e.amount))<=2+1e-9 && Math.abs(dayNum(s.date)-dayNum(e.date))<=5;
+}
+function recCandidates(st){
+  const out=[];
+  st.us.forEach(s=>{
+    const es=st.ue.filter(e=>recNear(s,e));
+    if(es.length!==1) return;
+    const e=es[0];
+    const ss=st.us.filter(x=>recNear(x,e));
+    if(ss.length===1) out.push({s:s,e:e});
+  });
+  out.sort((a,b)=> a.s.date<b.s.date?-1 : a.s.date>b.s.date?1 : 0);
+  return out;
+}
+function recMonthKey(y,m){
+  const d=new Date(Date.UTC(y,m,1));
+  return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
+}
+function recMd(d){ d=String(d); return d.slice(5,7)+"/"+d.slice(8,10); }
+function recAcc(s){ const a=data.accounts.find(x=>x.id===s.accountId); return a?a.name:"(不明な口座)"; }
+function recCat(e){ const c=data.categories.find(x=>x.id===e.categoryId); return c?c.name:"(不明)"; }
+function recSigned(n){ return (n>0?"+":"")+stmYen(n); }
+function recSum(list){ return list.reduce((t,x)=>t+Number(x.amount),0); }
+function openReconcile(){
+  recCleanup();
+  recYear=stmYear; recMonth=stmMonth;
+  recSelStm=[]; recSelExp=[];
+  document.getElementById("stmt").style.display="none";
+  document.getElementById("rec").style.display="block";
+  recRender();
+}
+function recBack(){
+  recSelStm=[]; recSelExp=[];
+  document.getElementById("rec").style.display="none";
+  document.getElementById("stmt").style.display="block";
+  stmRender();
+}
+function recShift(d){
+  recMonth+=d;
+  if(recMonth<0){recMonth=11;recYear--;}
+  if(recMonth>11){recMonth=0;recYear++;}
+  recSelStm=[]; recSelExp=[];
+  recRender();
+}
+function recStmItem(s,idx,sel){
+  return `<div class="ritem${sel?" sel":""}" onclick="recToggle('stm',${idx})"><div class="d">${escapeHtml(recMd(s.date))}</div><div class="n">${escapeHtml(String(s.desc||"(摘要なし)"))}<small>${escapeHtml(recAcc(s))}</small></div><div class="a">${stmYen(Number(s.amount))}</div></div>`;
+}
+function recExpItem(e,idx,sel){
+  return `<div class="ritem${sel?" sel":""}" onclick="recToggle('exp',${idx})"><div class="d">${escapeHtml(recMd(e.date))}</div><div class="n">${escapeHtml(String(e.name||"(名前なし)"))}<small>${escapeHtml(recCat(e))}</small></div><div class="a">${stmYen(Number(e.amount))}</div></div>`;
+}
+function recLine(label,s){
+  return `<div class="rline"><span class="rl">${label}</span><span class="rt">${s}</span></div>`;
+}
+function recRender(){
+  ensureLedger(); ensureRec();
+  recRefs={stm:[],exp:[],pair:[],match:[],ns:[]};
+  const mk=recMonthKey(recYear,recMonth);
+  document.getElementById("recMonthLabel").textContent=recYear+"年"+(recMonth+1)+"月";
+  const st=recState();
+  const stmM=st.us.filter(s=>String(s.date).slice(0,7)===mk);
+  const expKeys=recWide?[recMonthKey(recYear,recMonth-1),mk,recMonthKey(recYear,recMonth+1)]:[mk];
+  const expV=st.ue.filter(e=>expKeys.indexOf(String(e.date).slice(0,7))>=0);
+  const expM=st.ue.filter(e=>String(e.date).slice(0,7)===mk);
+  // 照合済み(表示月の明細を含む組)
+  const groups=data.matches.map(m=>({
+    m:m,
+    ss:m.statementIds.map(id=>data.statements.find(s=>s.id===id)).filter(Boolean),
+    es:m.expenseIds.map(id=>data.expenses.find(e=>e.id===id)).filter(Boolean)
+  })).filter(g=>g.ss.some(s=>String(s.date).slice(0,7)===mk));
+  groups.sort((a,b)=>{ const x=a.ss.map(s=>s.date).sort()[0], y=b.ss.map(s=>s.date).sort()[0]; return x<y?-1:x>y?1:0; });
+  const nsM=data.noStmt.map(id=>data.expenses.find(e=>e.id===id)).filter(e=>e && String(e.date).slice(0,7)===mk);
+
+  let h=`<div class="card"><div class="rsum">
+    ${recLine("明細の未照合",stmM.length+"件 / "+stmYen(recSum(stmM)))}
+    ${recLine("記録の未照合",expM.length+"件 / "+stmYen(recSum(expM)))}
+    ${recLine("照合済み",groups.length+"組")}
+  </div></div>`;
+
+  // 1. 候補
+  const cands=recCandidates(st);
+  h+=`<div class="card"><div class="cardtitle">候補</div>`;
+  if(!cands.length) h+='<div class="empty">候補はありません</div>';
+  else{
+    h+=`<div class="stmbtns" style="margin:0 0 8px;"><button class="btn" onclick="recConfirmAll()">候補をすべて確定(${cands.length}組)</button></div>`;
+    cands.forEach(c=>{
+      const i=recRefs.pair.push({sId:c.s.id,eId:c.e.id})-1;
+      h+=`<div class="rpair">
+        <div class="rrow"><span class="rk">明細</span><span class="rn">${escapeHtml(String(c.s.date))} ${escapeHtml(String(c.s.desc||"(摘要なし)"))}<small>${escapeHtml(recAcc(c.s))}</small></span><span class="a">${stmYen(Number(c.s.amount))}</span></div>
+        <div class="rrow"><span class="rk">記録</span><span class="rn">${escapeHtml(String(c.e.date))} ${escapeHtml(String(c.e.name||"(名前なし)"))}<small>${escapeHtml(recCat(c.e))}</small></span><span class="a">${stmYen(Number(c.e.amount))}</span></div>
+        <div class="stmbtns"><button class="bulkbtn" onclick="recConfirm(${i})">確定</button></div>
+      </div>`;
+    });
+  }
+  h+=`</div>`;
+
+  // 2. 明細の未照合
+  h+=`<div class="card"><div class="cardtitle">明細の未照合</div>`;
+  if(!stmM.length) h+='<div class="empty">未照合の明細はありません</div>';
+  stmM.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(s=>{
+    const i=recRefs.stm.push(s.id)-1;
+    h+=recStmItem(s,i,recSelStm.indexOf(s.id)>=0);
+  });
+  h+=`</div>`;
+
+  // 3. 記録の未照合
+  h+=`<div class="card"><div class="cardtitle">記録の未照合</div>
+    <label class="rwide"><input type="checkbox" id="recWideChk" onchange="recToggleWide()"${recWide?" checked":""}> 前後の月も表示</label>`;
+  if(!expV.length) h+='<div class="empty">未照合の記録はありません</div>';
+  expV.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(e=>{
+    const i=recRefs.exp.push(e.id)-1;
+    h+=recExpItem(e,i,recSelExp.indexOf(e.id)>=0);
+  });
+  h+=`</div>`;
+
+  // 4. 照合済み
+  h+=`<div class="card"><div class="cardtitle">照合済み</div>`;
+  if(!groups.length && !nsM.length) h+='<div class="empty">この月の照合済みはありません</div>';
+  groups.forEach(g=>{
+    const i=recRefs.match.push(g.m.id)-1;
+    const diff=recSum(g.ss)-recSum(g.es);
+    h+=`<div class="rpair">`
+      +g.ss.map(s=>`<div class="rrow"><span class="rk">明細</span><span class="rn">${escapeHtml(String(s.date))} ${escapeHtml(String(s.desc||"(摘要なし)"))}<small>${escapeHtml(recAcc(s))}</small></span><span class="a">${stmYen(Number(s.amount))}</span></div>`).join("")
+      +g.es.map(e=>`<div class="rrow"><span class="rk">記録</span><span class="rn">${escapeHtml(String(e.date))} ${escapeHtml(String(e.name||"(名前なし)"))}<small>${escapeHtml(recCat(e))}</small></span><span class="a">${stmYen(Number(e.amount))}</span></div>`).join("")
+      +`<div class="rrow"><span class="rk">差額</span><span class="rn"></span><span class="a">${recSigned(diff)}</span></div>
+        <div class="stmbtns"><button class="bulkbtn" onclick="recUnlink(${i})">解除</button></div></div>`;
+  });
+  nsM.forEach(e=>{
+    const i=recRefs.ns.push(e.id)-1;
+    h+=`<div class="rpair"><div class="rrow"><span class="rk">明細なし</span><span class="rn">${escapeHtml(String(e.date))} ${escapeHtml(String(e.name||"(名前なし)"))}<small>${escapeHtml(recCat(e))}</small></span><span class="a">${stmYen(Number(e.amount))}</span></div>
+      <div class="stmbtns"><button class="bulkbtn" onclick="recBackNs(${i})">戻す</button></div></div>`;
+  });
+  h+=`</div>`;
+
+  document.getElementById("recBody").innerHTML=h;
+  recRenderBar();
+}
+function recRenderBar(){
+  const bar=document.getElementById("recBar"), sp=document.getElementById("recSpacer");
+  const ss=recSelStm.map(id=>data.statements.find(s=>s.id===id)).filter(Boolean);
+  const es=recSelExp.map(id=>data.expenses.find(e=>e.id===id)).filter(Boolean);
+  if(!ss.length && !es.length){ bar.style.display="none"; sp.style.height="0"; return; }
+  const diff=recSum(ss)-recSum(es);
+  document.getElementById("recBarText").innerHTML=
+    "明細の選択 "+ss.length+"件・"+stmYen(recSum(ss))+"<br>記録の選択 "+es.length+"件・"+stmYen(recSum(es))+"<br>差額 "+recSigned(diff);
+  document.getElementById("recLinkBtn").disabled=!(ss.length>=1 && es.length>=1);
+  document.getElementById("recNsBtn").disabled=!(es.length>=1 && ss.length===0);
+  bar.style.display="block";
+  sp.style.height=(bar.offsetHeight+16)+"px";
+}
+function recToggle(kind,idx){
+  const id=recRefs[kind][idx];
+  const arr=kind==="stm"?recSelStm:recSelExp;
+  const p=arr.indexOf(id);
+  if(p>=0) arr.splice(p,1); else arr.push(id);
+  recRender();
+}
+function recToggleWide(){
+  recWide=document.getElementById("recWideChk").checked;
+  if(!recWide){
+    const mk=recMonthKey(recYear,recMonth);
+    recSelExp=recSelExp.filter(id=>{ const e=data.expenses.find(x=>x.id===id); return e && String(e.date).slice(0,7)===mk; });
+  }
+  recRender();
+}
+function recClear(){ recSelStm=[]; recSelExp=[]; recRender(); }
+function recLink(){
+  if(!recSelStm.length || !recSelExp.length) return;
+  data.matches.push({id:uid("m"),statementIds:recSelStm.slice(),expenseIds:recSelExp.slice()});
+  save(); recSelStm=[]; recSelExp=[]; recRender();
+}
+function recNoStmt(){
+  if(recSelStm.length || !recSelExp.length) return;
+  recSelExp.forEach(id=>{ if(data.noStmt.indexOf(id)<0) data.noStmt.push(id); });
+  save(); recSelExp=[]; recRender();
+}
+function recConfirm(i){
+  const p=recRefs.pair[i];
+  if(!p) return;
+  data.matches.push({id:uid("m"),statementIds:[p.sId],expenseIds:[p.eId]});
+  save(); recRender();
+}
+function recConfirmAll(){
+  const cands=recCandidates(recState());
+  if(!cands.length) return;
+  cands.forEach(c=>data.matches.push({id:uid("m"),statementIds:[c.s.id],expenseIds:[c.e.id]}));
+  save(); recRender();
+}
+function recUnlink(i){
+  const id=recRefs.match[i];
+  data.matches=data.matches.filter(m=>m.id!==id);
+  save(); recRender();
+}
+function recBackNs(i){
+  const id=recRefs.ns[i];
+  data.noStmt=data.noStmt.filter(x=>x!==id);
+  save(); recRender();
 }
 
 /* ===== ロック(色ボタン式) ===== */
