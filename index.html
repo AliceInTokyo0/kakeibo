@@ -36,6 +36,8 @@ body{
 }
 .topbar button.nav{background:none;border:none;font-size:20px;color:var(--accent);padding:4px 8px;cursor:pointer;}
 .topbar .month{font-weight:700;font-size:18px;text-align:center;}
+.topbar select.month{-webkit-appearance:none;appearance:none;border:none;background:transparent;color:var(--ink);font-family:inherit;text-align-last:center;padding:4px 22px 4px 8px;margin:0;min-width:0;max-width:100%;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239b8ac4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:10px 6px;}
+.topbar select.month:focus{outline:none;}
 .card{
   background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:14px;
   box-shadow:0 6px 18px rgba(80,60,110,.08);
@@ -153,7 +155,7 @@ html,body,button{touch-action:manipulation;}
   <div id="home">
     <div class="topbar">
       <button class="nav" onclick="shiftMonth(-1)">◀</button>
-      <div class="month" id="monthLabel"></div>
+      <select class="month" id="monthLabel" aria-label="月を選ぶ" onchange="pickMonth('home',this.value)"></select>
       <button class="nav" onclick="shiftMonth(1)">▶</button>
     </div>
 
@@ -187,7 +189,8 @@ html,body,button{touch-action:manipulation;}
       </div>
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;">ver 12/2-c</div>
+    <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/3-b</div>
   </div>
 
   <div id="detail">
@@ -288,7 +291,7 @@ html,body,button{touch-action:manipulation;}
 
     <div class="topbar">
       <button class="nav" onclick="stmShift(-1)">◀</button>
-      <div class="month" id="stmMonthLabel"></div>
+      <select class="month" id="stmMonthLabel" aria-label="月を選ぶ" onchange="pickMonth('stm',this.value)"></select>
       <button class="nav" onclick="stmShift(1)">▶</button>
     </div>
     <div id="stmList"></div>
@@ -310,7 +313,7 @@ html,body,button{touch-action:manipulation;}
     </div>
     <div class="topbar">
       <button class="nav" onclick="recShift(-1)">◀</button>
-      <div class="month" id="recMonthLabel"></div>
+      <select class="month" id="recMonthLabel" aria-label="月を選ぶ" onchange="pickMonth('rec',this.value)"></select>
       <button class="nav" onclick="recShift(1)">▶</button>
     </div>
     <div id="recBody"></div>
@@ -400,6 +403,49 @@ function shiftMonth(d){
 }
 function monthKey(){ return curYear+"-"+String(curMonth+1).padStart(2,"0"); }
 function monthLabelText(){ return curYear+"年"+(curMonth+1)+"月"; }
+/* 月のプルダウン: データのある最初の月〜(今日の3か月先 と データの最後の月 の遅い方)。表示は古い月が上 */
+function ymKey(y,m){ return String(y).padStart(4,"0")+"-"+String(m+1).padStart(2,"0"); }
+function monthKeys(cur){
+  const now=new Date(), ty=now.getFullYear(), tm=now.getMonth();
+  const floor=ymKey(ty-10,tm), ceil=ymKey(ty+5,tm); // 入力ミスの日付で一覧が伸びすぎないための上下限
+  let lo=ymKey(ty,tm);
+  const h=new Date(ty,tm+3,1);
+  let hi=ymKey(h.getFullYear(),h.getMonth());
+  const see=d=>{
+    const k=String(d||"").slice(0,7);
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(k) || k<floor || k>ceil) return;
+    if(k<lo) lo=k;
+    if(k>hi) hi=k;
+  };
+  (Array.isArray(data.expenses)?data.expenses:[]).forEach(e=>see(e && e.date));
+  (Array.isArray(data.statements)?data.statements:[]).forEach(x=>see(x && x.date));
+  see(cur);
+  const out=[];
+  let y=Number(lo.slice(0,4)), m=Number(lo.slice(5,7))-1;
+  for(let i=0;i<240;i++){
+    const k=ymKey(y,m);
+    if(k>hi) break;
+    out.push(k);
+    m++; if(m>11){ m=0; y++; }
+  }
+  if(out.indexOf(cur)<0){ out.push(cur); out.sort(); } // 矢印で範囲外へ出た月も選択肢に残す
+  return out;
+}
+function fillMonthSel(id,y,m,suffix){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const cur=ymKey(y,m);
+  el.innerHTML=monthKeys(cur).map(k=>"<option value=\""+k+"\""+(k===cur?" selected":"")+">"+Number(k.slice(0,4))+"年"+Number(k.slice(5,7))+"月"+(suffix?suffix(k):"")+"</option>").join("");
+  el.value=cur;
+}
+function pickMonth(which,v){
+  const r=/^(\d{4})-(\d{2})$/.exec(String(v));
+  if(!r) return;
+  const y=Number(r[1]), m=Number(r[2])-1;
+  if(which==="home"){ curYear=y; curMonth=m; renderHome(); }
+  else if(which==="stm"){ stmYear=y; stmMonth=m; stmEditId=null; stmDelArm=null; stmRender(); }
+  else if(which==="rec"){ recYear=y; recMonth=m; recSelStm=[]; recSelExp=[]; recRender(); }
+}
 
 function expensesFor(catId){
   const mk=monthKey();
@@ -410,7 +456,7 @@ function spentFor(catId){
 }
 
 function renderHome(){
-  document.getElementById("monthLabel").textContent=monthLabelText();
+  fillMonthSel("monthLabel",curYear,curMonth);
   const list=document.getElementById("catList");
   list.innerHTML="";
   let totalBudget=0, totalSpent=0;
@@ -438,6 +484,7 @@ function renderHome(){
   totalRemainEl.textContent="¥"+totalRemainVal.toLocaleString();
   totalRemainEl.className="yen"+(totalRemainVal<0?" over":"");
   document.getElementById("totalBase").textContent="(¥"+totalBudget.toLocaleString()+")";
+  recThroughShow();
   document.getElementById("home").style.display="block";
   document.getElementById("detail").style.display="none";
 }
@@ -917,7 +964,7 @@ function stmRowHtml(s){
 }
 function stmRender(){
   ensureLedger();
-  document.getElementById("stmMonthLabel").textContent=stmYear+"年"+(stmMonth+1)+"月";
+  fillMonthSel("stmMonthLabel",stmYear,stmMonth);
   // 口座の管理
   const al=document.getElementById("accList");
   if(!data.accounts.length){
@@ -1106,7 +1153,9 @@ function recRender(){
   ensureLedger(); ensureRec();
   recRefs={stm:[],exp:[],pair:[],match:[],ns:[]};
   const mk=recMonthKey(recYear,recMonth);
-  document.getElementById("recMonthLabel").textContent=recYear+"年"+(recMonth+1)+"月";
+  recMarkArm=false;
+  const rth=recThrough();
+  fillMonthSel("recMonthLabel",recYear,recMonth,k=>(rth && k<=rth?"(完了)":""));
   const st=recState();
   const stmM=st.us.filter(s=>String(s.date).slice(0,7)===mk);
   const expKeys=recWide?[recMonthKey(recYear,recMonth-1),mk,recMonthKey(recYear,recMonth+1)]:[mk];
@@ -1125,7 +1174,10 @@ function recRender(){
     ${recLine("明細の未照合",stmM.length+"件 / "+stmYen(recSum(stmM)))}
     ${recLine("記録の未照合",expM.length+"件 / "+stmYen(recSum(expM)))}
     ${recLine("照合済み",groups.length+"組")}
-  </div></div>`;
+    ${recLine("照合完了",rth?recThroughLabel(rth)+"まで":"まだありません")}
+  </div>
+  <div class="stmbtns"><button class="bulkbtn" onclick="recMark(this)">${rth===mk?"照合完了の印を消す":"この月まで照合完了にする"}</button></div>
+  </div>`;
 
   // 1. 候補
   const cands=recCandidates(st);
@@ -1244,6 +1296,26 @@ function recUnlink(i){
 function recBackNs(i){
   const id=recRefs.ns[i];
   data.noStmt=data.noStmt.filter(x=>x!==id);
+  save(); recRender();
+}
+/* 照合完了の印(この月までは照合を終えた、という自分用の印。計算には使わない) */
+var recMarkArm=false;
+function recThrough(){
+  const v=data && data.reconciledThrough;
+  return (typeof v==="string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)) ? v : "";
+}
+function recThroughLabel(v){ return v.slice(0,4)+"年"+Number(v.slice(5,7))+"月"; }
+function recThroughShow(){
+  const el=document.getElementById("recThroughHome");
+  if(!el) return;
+  const v=recThrough();
+  el.textContent = v ? "照合完了: "+recThroughLabel(v)+"まで"
+    : (Array.isArray(data.statements) && data.statements.length ? "照合完了: まだありません" : "");
+}
+function recMark(btn){
+  if(!recMarkArm){ recMarkArm=true; btn.textContent="もう一度押すと確定"; return; }
+  const mk=recMonthKey(recYear,recMonth);
+  if(recThrough()===mk) delete data.reconciledThrough; else data.reconciledThrough=mk;
   save(); recRender();
 }
 
