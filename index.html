@@ -56,6 +56,7 @@ body{
   display:block;width:100%;padding:14px;border:2px dashed #cabde4;border-radius:16px;
   background:transparent;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;margin-top:4px;
 }
+.addcat small{display:block;font-size:10px;font-weight:400;color:var(--sub);margin-top:3px;}
 /* detail view */
 #detail{display:none;}
 .backbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
@@ -174,12 +175,13 @@ html,body,button{touch-action:manipulation;}
 
     <button class="addcat" onclick="addCategory()">+ カテゴリーを追加</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す</button>
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む</button>
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記</button>
-      <button class="addcat" style="margin-top:0;flex:0 0 auto;" onclick="openStatements()">明細</button>
+      <button class="addcat" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す<small>JSON・全データ</small></button>
+      <button class="addcat" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む<small>JSON・全データを置き換え</small></button>
+      <button class="addcat" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記<small>日付 / 店名 / 金額 / カテゴリ</small></button>
+      <button class="addcat" style="margin-top:0;flex:0 0 auto;" onclick="openStatements()">明細<small>口座名 / 日付 / 摘要 / 金額</small></button>
     </div>
     <div id="ioPanel" style="display:none;margin-top:12px;">
+      <div class="cardtitle" id="ioTitle"></div>
       <textarea id="ioText" rows="8" style="width:100%;font-size:16px;border:2px solid #eee3f2;border-radius:12px;padding:8px;color:#3d3550;background:#fff;"></textarea>
       <div style="display:flex;gap:10px;margin-top:8px;">
         <button class="btn" id="ioCopyBtn" onclick="copyExport()">コピー</button>
@@ -190,7 +192,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/3-b</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/4-a</div>
   </div>
 
   <div id="detail">
@@ -297,7 +299,7 @@ html,body,button{touch-action:manipulation;}
     <div id="stmList"></div>
 
     <div class="card">
-      <div class="cardtitle">明細を追記</div>
+      <div class="cardtitle">明細を追記 ｜ 1行1件: 口座名 / 日付 / 摘要 / 金額</div>
       <textarea id="stmText" rows="6" placeholder="1行に1件&#10;口座名 / 2026-11-25 / 摘要 / 金額" style="width:100%;font-size:16px;border:2px solid #eee3f2;border-radius:12px;padding:8px;color:#3d3550;background:#fff;"></textarea>
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#8b849c;margin-top:8px;"><input type="checkbox" id="stmNoDup"> 重複チェックをしない</label>
       <div style="margin-top:8px;"><button class="btn" onclick="stmAdd()">追加</button></div>
@@ -692,6 +694,7 @@ function renderEntries(){
 
 function showExport(){
   resetImport(); showMsg("");
+  ioTitle("データを書き出す ｜ JSON(全データ)");
   let raw=null;
   try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
   if(!raw) raw=JSON.stringify(data);
@@ -704,6 +707,7 @@ function showExport(){
 }
 function showImport(){
   resetImport(); showMsg("");
+  ioTitle("データを読み込む ｜ JSON(全データ)を貼る。今のデータを置き換えます");
   const ta=document.getElementById("ioText");
   ta.value="";
   ta.placeholder="書き出したJSONをここに貼り付けてください";
@@ -716,6 +720,7 @@ function showImport(){
 }
 function showAppend(){
   resetImport(); showMsg("");
+  ioTitle("記録を追記 ｜ 1行1件: 日付 / 店名 / 金額 / カテゴリ。今のデータに足します");
   const ta=document.getElementById("ioText");
   ta.value="";
   ta.placeholder="1行に1件。例)2026-11-19 / セブンイレブン / 480 / 使う分\n区切りは「/」「,」タブのいずれか";
@@ -726,11 +731,27 @@ function showAppend(){
   document.getElementById("ioAppendBtn").style.display="inline-block";
   ta.focus();
 }
+function ioTitle(t){ document.getElementById("ioTitle").textContent=t; }
+/* 貼られた内容の種類: "json"=全データ, "rec"=記録の行(先頭が日付), "stm"=明細の行(2番目が日付), ""=不明 */
+function pasteKind(text){
+  const t=String(text||"").trim();
+  if(!t) return "";
+  if(t[0]==="{" || t[0]==="[") return "json";
+  const first=t.split(/\r?\n/).find(l=>l.trim())||"";
+  const p=first.split(/[\/,\t]/).map(x=>x.trim());
+  const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||"");
+  if(isD(p[0])) return "rec";
+  if(isD(p[1])) return "stm";
+  return "";
+}
 function doAppend(){
   const ta=document.getElementById("ioText");
   if(appendText(ta.value)) ta.value="";
 }
 function appendText(text){
+  const kind=pasteKind(text);
+  if(kind==="json"){ showMsg("これは JSON(全データ)です。「データを読み込む」に貼ってください。何も追加していません。"); return false; }
+  if(kind==="stm"){ showMsg("これは明細の行です(先頭が口座名)。「明細」画面の「明細を追記」に貼ってください。何も追加していません。"); return false; }
   const rows=[], errs=[];
   text.split(/\r?\n/).forEach((line,i)=>{
     if(!line.trim()) return;
@@ -822,6 +843,9 @@ function doImport(){
   }
   const text=ta.value.trim();
   if(!text){ showMsg("JSONが入力されていません"); return; }
+  const kind=pasteKind(text);
+  if(kind==="rec"){ showMsg("これは記録の行です(JSON ではありません)。「記録を追記」に貼ってください。何も変更していません。"); return; }
+  if(kind==="stm"){ showMsg("これは明細の行です(JSON ではありません)。「明細」画面の「明細を追記」に貼ってください。何も変更していません。"); return; }
   let parsed;
   try{ parsed=JSON.parse(text); }
   catch(e){ showMsg("JSONとして読み込めませんでした: "+e.message); return; }
@@ -1026,6 +1050,9 @@ function stmAdd(){
   const text=document.getElementById("stmText").value;
   const noDup=document.getElementById("stmNoDup").checked;
   document.getElementById("stmNoDup").checked=false; // 毎回 OFF に戻す
+  const kind=pasteKind(text);
+  if(kind==="json"){ out.textContent="これは JSON(全データ)です。ホームの「データを読み込む」に貼ってください。何も追加していません。"; return; }
+  if(kind==="rec"){ out.textContent="これは記録の行です(先頭が日付)。ホームの「記録を追記」に貼ってください。何も追加していません。"; return; }
   const rows=[], errs=[];
   text.split(/\r?\n/).forEach((line,idx)=>{
     if(!line.trim()) return;
