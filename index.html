@@ -57,6 +57,11 @@ body{
   background:transparent;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;margin-top:4px;
 }
 .addcat small{display:block;font-size:10px;font-weight:400;color:var(--sub);margin-top:3px;}
+/* 下部ボタンの強弱: よく使う=塗り、時々=実線、まれ=薄い */
+.addcat.main{background:var(--accent);border:2px solid var(--accent);color:#fff;}
+.addcat.main small{color:rgba(255,255,255,.88);}
+.addcat.mid{background:rgba(255,255,255,.7);border:2px solid var(--accent);}
+.addcat.quiet{border-color:#ddd5ea;color:var(--sub);font-weight:400;}
 /* detail view */
 #detail{display:none;}
 .backbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
@@ -175,10 +180,10 @@ html,body,button{touch-action:manipulation;}
 
     <button class="addcat" onclick="addCategory()">+ カテゴリーを追加</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す<small>JSON・全データ</small></button>
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む<small>JSON・全データを置き換え</small></button>
-      <button class="addcat" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記<small>日付 / 店名 / 金額 / カテゴリ</small></button>
-      <button class="addcat" style="margin-top:0;flex:0 0 auto;" onclick="openStatements()">明細<small>口座名 / 日付 / 摘要 / 金額</small></button>
+      <button class="addcat quiet" style="margin-top:0;flex:1;" onclick="showExport()">データを書き出す<small>JSON・全データ</small></button>
+      <button class="addcat quiet" style="margin-top:0;flex:1;" onclick="showImport()">データを読み込む<small>JSON・全データを置き換え</small></button>
+      <button class="addcat main" style="margin-top:0;flex:1;" onclick="showAppend()">記録を追記<small>日付 / 店名 / 金額 / カテゴリ</small></button>
+      <button class="addcat mid" style="margin-top:0;flex:0 0 auto;" onclick="openStatements()">明細<small>口座名 / 日付 / 摘要 / 金額</small></button>
     </div>
     <div id="ioPanel" style="display:none;margin-top:12px;">
       <div class="cardtitle" id="ioTitle"></div>
@@ -192,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/4-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/9-a</div>
   </div>
 
   <div id="detail">
