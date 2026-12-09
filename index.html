@@ -197,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/9-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/9-b</div>
   </div>
 
   <div id="detail">
@@ -302,6 +302,11 @@ html,body,button{touch-action:manipulation;}
       <button class="nav" onclick="stmShift(1)">▶</button>
     </div>
     <div id="stmList"></div>
+    <div class="topbar" id="stmBar2">
+      <button class="nav" onclick="stmShift(-1,true)">◀</button>
+      <select class="month" id="stmMonthLabel2" aria-label="月を選ぶ" onchange="pickMonth('stm',this.value,true)"></select>
+      <button class="nav" onclick="stmShift(1,true)">▶</button>
+    </div>
 
     <div class="card">
       <div class="cardtitle">明細を追記 ｜ 1行1件: 口座名 / 日付 / 摘要 / 金額</div>
@@ -445,12 +450,12 @@ function fillMonthSel(id,y,m,suffix){
   el.innerHTML=monthKeys(cur).map(k=>"<option value=\""+k+"\""+(k===cur?" selected":"")+">"+Number(k.slice(0,4))+"年"+Number(k.slice(5,7))+"月"+(suffix?suffix(k):"")+"</option>").join("");
   el.value=cur;
 }
-function pickMonth(which,v){
+function pickMonth(which,v,keep){
   const r=/^(\d{4})-(\d{2})$/.exec(String(v));
   if(!r) return;
   const y=Number(r[1]), m=Number(r[2])-1;
   if(which==="home"){ curYear=y; curMonth=m; renderHome(); }
-  else if(which==="stm"){ stmYear=y; stmMonth=m; stmEditId=null; stmDelArm=null; stmRender(); }
+  else if(which==="stm"){ stmYear=y; stmMonth=m; stmEditId=null; stmDelArm=null; if(keep) stmKeepBar(stmRender); else stmRender(); }
   else if(which==="rec"){ recYear=y; recMonth=m; recSelStm=[]; recSelExp=[]; recRender(); }
 }
 
@@ -936,12 +941,19 @@ function stmBack(){
   document.getElementById("stmt").style.display="none";
   renderHome();
 }
-function stmShift(d){
+function stmKeepBar(fn){ // 下の月バーから動かしたとき、バーが画面の同じ位置に残るようにする
+  const b=document.getElementById("stmBar2");
+  const t=b?b.getBoundingClientRect().top:0;
+  fn();
+  const dy=b?b.getBoundingClientRect().top-t:0;
+  if(dy) window.scrollBy(0,dy);
+}
+function stmShift(d,keep){
   stmMonth+=d;
   if(stmMonth<0){stmMonth=11;stmYear--;}
   if(stmMonth>11){stmMonth=0;stmYear++;}
   stmEditId=null; stmDelArm=null;
-  stmRender();
+  if(keep) stmKeepBar(stmRender); else stmRender();
 }
 function accMsg(t){ document.getElementById("accMsg").textContent=t||""; }
 function accNameError(name,selfId){
@@ -994,6 +1006,7 @@ function stmRowHtml(s){
 function stmRender(){
   ensureLedger();
   fillMonthSel("stmMonthLabel",stmYear,stmMonth);
+  fillMonthSel("stmMonthLabel2",stmYear,stmMonth);
   // 口座の管理
   const al=document.getElementById("accList");
   if(!data.accounts.length){
