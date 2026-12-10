@@ -121,7 +121,7 @@ html,body,button{touch-action:manipulation;}
 .arow input.aedit{flex:1;min-width:0;border:none;border-bottom:2px solid var(--line);padding:6px 2px;font-size:16px;background:transparent;color:var(--ink);}
 .srow{display:flex;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;}
 .srow:last-child{border-bottom:none;}
-.srow .d{width:46px;font-size:12px;color:var(--sub);flex-shrink:0;}
+.srow .d{width:74px;font-size:12px;color:var(--sub);flex-shrink:0;white-space:nowrap;}
 .srow .n{flex:1;font-size:14px;word-break:break-all;}
 .srow .a{font-weight:700;font-size:15px;white-space:nowrap;}
 .srow.ex{opacity:.4;}
@@ -138,7 +138,7 @@ html,body,button{touch-action:manipulation;}
 .ritem{display:flex;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline;border-radius:8px;}
 .ritem:last-child{border-bottom:none;}
 .ritem.sel{background:#efe7fb;}
-.ritem .d{width:46px;font-size:12px;color:var(--sub);flex-shrink:0;}
+.ritem .d{width:74px;font-size:12px;color:var(--sub);flex-shrink:0;white-space:nowrap;}
 .ritem .n{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere;}
 .ritem .n small,.rrow .rn small{display:block;font-size:11px;color:var(--sub);}
 .ritem .a,.rrow .a{font-weight:700;font-size:14px;white-space:nowrap;}
@@ -197,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/9-b</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/10-a</div>
   </div>
 
   <div id="detail">
@@ -1001,7 +1001,7 @@ function stmRowHtml(s){
     </div>`;
   }
   const d=String(s.date);
-  return `<div class="srow${s.excluded?" ex":""}" onclick="stmEdit('${s.id}')"><div class="d">${escapeHtml(d.slice(5,7)+"/"+d.slice(8,10))}</div><div class="n">${escapeHtml(String(s.desc||""))}${s.excluded?' <small>(対象外)</small>':""}</div><div class="a">${stmYen(Number(s.amount))}</div></div>`;
+  return `<div class="srow${s.excluded?" ex":""}" onclick="stmEdit('${s.id}')"><div class="d">${escapeHtml(recMd(d))}</div><div class="n">${escapeHtml(String(s.desc||""))}${s.excluded?' <small>(対象外)</small>':""}</div><div class="a">${stmYen(Number(s.amount))}</div></div>`;
 }
 function stmRender(){
   ensureLedger();
@@ -1159,7 +1159,7 @@ function recMonthKey(y,m){
   const d=new Date(Date.UTC(y,m,1));
   return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
 }
-function recMd(d){ d=String(d); return d.slice(5,7)+"/"+d.slice(8,10); }
+function recMd(d){ d=String(d); return d.slice(0,4)+"/"+d.slice(5,7)+"/"+d.slice(8,10); } // 年も出す(去年と今年の同じ月を見分けるため)
 function recAcc(s){ const a=data.accounts.find(x=>x.id===s.accountId); return a?a.name:"(不明な口座)"; }
 function recCat(e){ const c=data.categories.find(x=>x.id===e.categoryId); return c?c.name:"(不明)"; }
 function recSigned(n){ return (n>0?"+":"")+stmYen(n); }
