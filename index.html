@@ -197,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/10-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/10-b</div>
   </div>
 
   <div id="detail">
@@ -328,6 +328,12 @@ html,body,button{touch-action:manipulation;}
       <select class="month" id="recMonthLabel" aria-label="月を選ぶ" onchange="pickMonth('rec',this.value)"></select>
       <button class="nav" onclick="recShift(1)">▶</button>
     </div>
+    <details class="card" id="aiBox">
+      <summary class="cardtitle" style="margin:0;cursor:pointer;">AIの提案を貼る ｜ 結び / 対象外 / 明細なし</summary>
+      <textarea id="aiText" rows="5" placeholder="1行に1件&#10;結び / 明細id / 記録id / 理由&#10;対象外 / 明細id / 理由&#10;明細なし / 記録id / 理由" style="width:100%;font-size:16px;border:2px solid #eee3f2;border-radius:12px;padding:8px;color:#3d3550;background:#fff;margin-top:10px;"></textarea>
+      <div style="margin-top:8px;"><button class="btn" onclick="aiImport()">提案に入れる</button></div>
+      <div id="aiMsg" style="margin-top:8px;font-size:13px;color:#8b849c;white-space:pre-wrap;"></div>
+    </details>
     <div id="recBody"></div>
     <div id="recSpacer"></div>
     <div id="recBar" style="display:none;">
@@ -1224,6 +1230,9 @@ function recRender(){
   <div class="stmbtns"><button class="bulkbtn" onclick="recMark(this)">${rth===mk?"照合完了の印を消す":"この月まで照合完了にする"}</button></div>
   </div>`;
 
+  // 0. AIの提案
+  h+=aiHtml(st);
+
   // 1. 候補
   const cands=recCandidates(st);
   h+=`<div class="card"><div class="cardtitle">候補</div>`;
@@ -1343,6 +1352,149 @@ function recBackNs(i){
   data.noStmt=data.noStmt.filter(x=>x!==id);
   save(); recRender();
 }
+/* ===== AIの提案(照合の一次判断を貼って取り込む。確定を押すまでデータは変えない) ===== */
+const AI_KEY="kakeibo_ai_props";
+const AI_KIND={link:"結び付ける",ex:"対象外にする",ns:"明細なしにする"};
+let aiProps=[], aiRefs=[], aiSkipArm=false;
+function aiLoad(){
+  try{
+    const v=JSON.parse(localStorage.getItem(AI_KEY)||"[]");
+    aiProps=Array.isArray(v)?v.filter(p=>p && AI_KIND[p.k] && Array.isArray(p.s) && Array.isArray(p.e)):[];
+  }catch(e){ aiProps=[]; }
+}
+function aiSave(){ try{ localStorage.setItem(AI_KEY, JSON.stringify(aiProps)); }catch(e){} }
+function aiMaps(st){
+  const m={us:Object.create(null),ue:Object.create(null),s:Object.create(null),e:Object.create(null)};
+  data.statements.forEach(x=>{ m.s[String(x.id)]=x; });
+  data.expenses.forEach(x=>{ m.e[String(x.id)]=x; });
+  st.us.forEach(x=>{ m.us[String(x.id)]=x; });
+  st.ue.forEach(x=>{ m.ue[String(x.id)]=x; });
+  return m;
+}
+/* 提案がいまのデータで実行できなければ理由を返す(できるなら "") */
+function aiWhy(p,m){
+  if(p.k==="link" && !(p.s.length>=1 && p.e.length>=1)) return "明細の id と記録の id が両方必要です";
+  if(p.k==="ex" && !(p.s.length===1 && p.e.length===0)) return "明細の id が必要です";
+  if(p.k==="ns" && !(p.s.length===0 && p.e.length===1)) return "記録の id が必要です";
+  for(const i of p.s){
+    const k=String(i);
+    if(!m.s[k]) return "明細の id が見つかりません("+k+")";
+    if(m.s[k].excluded) return "すでに対象外の明細です("+k+")";
+    if(!m.us[k]) return "すでに照合済みの明細です("+k+")";
+  }
+  for(const i of p.e){
+    const k=String(i);
+    if(!m.e[k]) return "記録の id が見つかりません("+k+")";
+    if(!m.ue[k]) return "すでに照合済みか明細なしの記録です("+k+")";
+  }
+  return "";
+}
+function aiImport(){
+  ensureLedger(); ensureRec(); aiLoad();
+  const out=document.getElementById("aiMsg"), ta=document.getElementById("aiText");
+  const text=ta.value;
+  if(!text.trim()){ out.textContent="貼り付けてから押してください"; return; }
+  const kind=pasteKind(text);
+  if(kind==="json"){ out.textContent="これは JSON(全データ)です。ホームの「データを読み込む」に貼ってください。何も取り込んでいません。"; return; }
+  if(kind==="rec"){ out.textContent="これは記録の行です(先頭が日付)。ホームの「記録を追記」に貼ってください。何も取り込んでいません。"; return; }
+  if(kind==="stm"){ out.textContent="これは明細の行です。明細画面の「明細を追記」に貼ってください。何も取り込んでいません。"; return; }
+  const m=aiMaps(recState());
+  const used=Object.create(null);
+  aiProps.forEach(p=>{ p.s.forEach(i=>{ used["s:"+i]=1; }); p.e.forEach(i=>{ used["e:"+i]=1; }); });
+  const ids=x=>String(x||"").split(/[,，、\s]+/).map(v=>v.trim()).filter(Boolean);
+  const added=[], errs=[], left=[];
+  text.split(/\r?\n/).forEach((line,idx)=>{
+    const t=line.trim().replace(/^[-・*\s]+/,"");
+    if(!t || t.indexOf("```")===0) return;
+    const ln=(idx+1)+"行目: ";
+    const p=t.replace(/／/g,"/").split("/").map(x=>x.trim());
+    let list;
+    if(/^結び/.test(p[0])) list=[{k:"link",s:ids(p[1]),e:ids(p[2]),note:p.slice(3).join("/")}];
+    else if(/^対象外/.test(p[0])) list=ids(p[1]).map(i=>({k:"ex",s:[i],e:[],note:p.slice(2).join("/")}));
+    else if(/^明細なし/.test(p[0])) list=ids(p[1]).map(i=>({k:"ns",s:[],e:[i],note:p.slice(2).join("/")}));
+    else{ errs.push(ln+"先頭は 結び / 対象外 / 明細なし のどれかにしてください"); left.push(line); return; }
+    if(!list.length){ errs.push(ln+"id がありません"); left.push(line); return; }
+    let bad=false;
+    list.forEach(q=>{
+      let why=aiWhy(q,m);
+      if(!why){
+        const cs=q.s.find(i=>used["s:"+i]), ce=q.e.find(i=>used["e:"+i]);
+        if(cs!==undefined) why="ほかの提案が同じ明細を使っています("+cs+")";
+        else if(ce!==undefined) why="ほかの提案が同じ記録を使っています("+ce+")";
+        else if(new Set(q.s).size!==q.s.length || new Set(q.e).size!==q.e.length) why="同じ id が 2 回書かれています";
+      }
+      if(why){ errs.push(ln+why); bad=true; return; }
+      const np={id:uid("p")+"_"+added.length,k:q.k,s:q.s.map(i=>m.s[i].id),e:q.e.map(i=>m.e[i].id),note:String(q.note||"").slice(0,200)};
+      np.s.forEach(i=>{ used["s:"+i]=1; }); np.e.forEach(i=>{ used["e:"+i]=1; });
+      added.push(np);
+    });
+    if(bad) left.push(line);
+  });
+  if(added.length){ aiProps=aiProps.concat(added); aiSave(); }
+  ta.value=left.join("\n");
+  let msg=added.length+"件を提案に入れました。確定を押すまで何も変わりません。";
+  if(errs.length) msg+="\n入れなかった行(欄に残しました):\n"+errs.join("\n");
+  out.textContent=msg;
+  recRender();
+}
+function aiRow(k,main,sub,amt){
+  return `<div class="rrow"><span class="rk">${k}</span><span class="rn">${main}${sub?"<small>"+sub+"</small>":""}</span><span class="a">${amt}</span></div>`;
+}
+function aiHtml(st){
+  aiLoad(); aiRefs=[]; aiSkipArm=false;
+  if(!aiProps.length) return "";
+  const m=aiMaps(st);
+  const keep=aiProps.filter(p=>!aiWhy(p,m)); // 手で処理済みになった提案は消す
+  if(keep.length!==aiProps.length){ aiProps=keep; aiSave(); }
+  if(!aiProps.length) return "";
+  const first=p=>p.s.map(i=>m.s[String(i)].date).concat(p.e.map(i=>m.e[String(i)].date)).map(String).sort()[0];
+  const list=aiProps.slice().sort((a,b)=>{ const x=first(a), y=first(b); return x<y?-1:x>y?1:0; });
+  let h=`<div class="card"><div class="cardtitle">AIの提案</div>
+    <div class="stmbtns" style="margin:0 0 8px;"><button class="btn" onclick="aiConfirmAll()">提案をすべて確定(${list.length}件)</button><button class="bulkbtn" onclick="aiSkipAll(this)">すべて見送る</button></div>`;
+  list.forEach(p=>{
+    const i=aiRefs.push(p.id)-1;
+    const ss=p.s.map(x=>m.s[String(x)]), es=p.e.map(x=>m.e[String(x)]);
+    h+=`<div class="rpair">`+aiRow("提案",AI_KIND[p.k],"","")
+      +ss.map(s=>aiRow("明細",escapeHtml(String(s.date))+" "+escapeHtml(String(s.desc||"(摘要なし)")),escapeHtml(recAcc(s)),stmYen(Number(s.amount)))).join("")
+      +es.map(e=>aiRow("記録",escapeHtml(String(e.date))+" "+escapeHtml(String(e.name||"(名前なし)")),escapeHtml(recCat(e)),stmYen(Number(e.amount)))).join("")
+      +(p.k==="link"?aiRow("差額","","",recSigned(recSum(ss)-recSum(es))):"")
+      +(p.note?aiRow("理由",escapeHtml(String(p.note)),"",""):"")
+      +`<div class="stmbtns"><button class="bulkbtn" onclick="aiConfirm(${i})">確定</button><button class="bulkbtn" onclick="aiSkip(${i})">見送る</button></div></div>`;
+  });
+  return h+`</div>`;
+}
+function aiApply(p){
+  if(aiWhy(p,aiMaps(recState()))) return false;
+  if(p.k==="link") data.matches.push({id:uid("m"),statementIds:p.s.slice(),expenseIds:p.e.slice()});
+  else if(p.k==="ex"){ const s=data.statements.find(x=>x.id===p.s[0]); if(!s) return false; s.excluded=true; }
+  else if(p.k==="ns"){ if(data.noStmt.indexOf(p.e[0])<0) data.noStmt.push(p.e[0]); }
+  else return false;
+  return true;
+}
+function aiConfirm(i){
+  const id=aiRefs[i], p=aiProps.find(x=>x.id===id);
+  if(!p) return;
+  if(aiApply(p)) save();
+  aiProps=aiProps.filter(x=>x.id!==id); aiSave();
+  recSelStm=[]; recSelExp=[]; recRender();
+}
+function aiConfirmAll(){
+  let n=0;
+  aiProps.forEach(p=>{ if(aiApply(p)) n++; });
+  if(n) save();
+  aiProps=[]; aiSave();
+  recSelStm=[]; recSelExp=[]; recRender();
+}
+function aiSkip(i){
+  const id=aiRefs[i];
+  aiProps=aiProps.filter(x=>x.id!==id); aiSave();
+  recRender();
+}
+function aiSkipAll(btn){
+  if(!aiSkipArm){ aiSkipArm=true; btn.textContent="もう一度押すと全部消す"; return; }
+  aiProps=[]; aiSave(); recRender();
+}
+
 /* 照合完了の印(この月までは照合を終えた、という自分用の印。計算には使わない) */
 var recMarkArm=false;
 function recThrough(){
