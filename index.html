@@ -197,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/10-b</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/11-a</div>
   </div>
 
   <div id="detail">
@@ -1028,20 +1028,23 @@ function stmRender(){
   // 月ごとの明細
   const mk=stmKey();
   let html="";
+  const none=[]; // この月の明細がない口座(カードは出さず、最後に 1 行でまとめる)
   data.accounts.forEach(a=>{
     const rows=[];
     data.statements.forEach((s,i)=>{
       if(s.accountId===a.id && String(s.date).slice(0,7)===mk) rows.push({s:s,i:i});
     });
     rows.sort((x,y)=> x.s.date<y.s.date?-1 : x.s.date>y.s.date?1 : x.i-y.i);
-    if(!a.active && !rows.length) return;
+    if(!rows.length){ if(a.active) none.push(a.name); return; }
     const act=rows.filter(x=>!x.s.excluded);
     const total=act.reduce((t,x)=>t+Number(x.s.amount),0);
     const exN=rows.length-act.length;
     html+=`<div class="card"><div class="acchead"><span>${escapeHtml(a.name)} <small>${ACC_TYPES[a.type]||""}${a.active?"":"・停止中"}</small></span><span>${rows.length}件${exN?"(対象外"+exN+"件)":""} / ${stmYen(total)}</span></div>`
-      +(rows.length?rows.map(x=>stmRowHtml(x.s)).join(""):'<div class="empty">この月の明細はありません</div>')+`</div>`;
+      +rows.map(x=>stmRowHtml(x.s)).join("")+`</div>`;
   });
-  document.getElementById("stmList").innerHTML=html||'<div class="empty">この月の明細はありません</div>';
+  if(!html) html='<div class="empty">この月の明細はありません</div>';
+  else if(none.length) html+='<div class="empty" style="text-align:left;padding:0 6px 14px;">この月の明細がない口座: '+none.map(escapeHtml).join("、")+'</div>';
+  document.getElementById("stmList").innerHTML=html;
 }
 function stmEdit(id){ stmEditId=id; stmDelArm=null; stmRender(); }
 function stmCancel(){ stmEditId=null; stmDelArm=null; stmRender(); }
