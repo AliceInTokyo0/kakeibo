@@ -197,7 +197,7 @@ html,body,button{touch-action:manipulation;}
       <div id="ioMsg" style="margin-top:8px;font-size:13px;color:#8b849c;"></div>
     </div>
     <div id="recThroughHome" style="text-align:center;color:#b8afcc;font-size:11px;margin-top:18px;"></div>
-    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/11-a</div>
+    <div style="text-align:center;color:#b8afcc;font-size:11px;margin-top:4px;">ver 12/14-a</div>
   </div>
 
   <div id="detail">
@@ -1230,7 +1230,8 @@ function recRender(){
     ${recLine("照合済み",groups.length+"組")}
     ${recLine("照合完了",rth?recThroughLabel(rth)+"まで":"まだありません")}
   </div>
-  <div class="stmbtns"><button class="bulkbtn" onclick="recMark(this)">${rth===mk?"照合完了の印を消す":"この月まで照合完了にする"}</button></div>
+  <div class="stmbtns"><button class="bulkbtn" onclick="recMark(this)">${rth===mk?"照合完了の印を消す":recThroughLabel(mk)+"まで照合完了にする"}</button></div>
+  <div id="recMarkNote" style="margin-top:6px;font-size:13px;color:#c0507a;white-space:pre-wrap;"></div>
   </div>`;
 
   // 0. AIの提案
@@ -1513,8 +1514,19 @@ function recThroughShow(){
     : (Array.isArray(data.statements) && data.statements.length ? "照合完了: まだありません" : "");
 }
 function recMark(btn){
-  if(!recMarkArm){ recMarkArm=true; btn.textContent="もう一度押すと確定"; return; }
   const mk=recMonthKey(recYear,recMonth);
+  if(!recMarkArm){
+    recMarkArm=true;
+    const off=recThrough()===mk;
+    btn.textContent=off?"もう一度押すと印を消す":"もう一度押すと「"+recThroughLabel(mk)+"まで」で確定";
+    if(!off){ // 月の取り違えに気づけるよう、その月以前に残っている未照合の件数を出す
+      const st=recState(), upTo=x=>String(x.date).slice(0,7)<=mk;
+      const ns=st.us.filter(upTo).length, ne=st.ue.filter(upTo).length;
+      const note=document.getElementById("recMarkNote");
+      if(note) note.textContent=(ns||ne)?recThroughLabel(mk)+"以前に未照合が残っています: 明細 "+ns+"件・記録 "+ne+"件":"";
+    }
+    return;
+  }
   if(recThrough()===mk) delete data.reconciledThrough; else data.reconciledThrough=mk;
   save(); recRender();
 }
